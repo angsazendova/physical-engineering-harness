@@ -1,6 +1,11 @@
 import json
 from pathlib import Path
+import runpy
 import subprocess
+import sys
+from types import SimpleNamespace
+
+import pytest
 
 
 RESEARCH = Path(__file__).resolve().parents[1] / "research/local-t4"
@@ -35,3 +40,28 @@ uv() {
     assert len(set(paths)) == 4
     roots = [path.parent.parent for path in paths]
     assert roots[0] == roots[1] and roots[2] == roots[3] and roots[0] != roots[2]
+
+
+@pytest.mark.parametrize(("driver", "output"), [
+    ("docker", "--output=type=image,store=true,unpack=false"),
+    ("docker-container", "--load"),
+])
+def test_task_image_exporter_loads_into_the_local_engine(tmp_path, monkeypatch, driver, output):
+    monkeypatch.setitem(sys.modules, "eval", SimpleNamespace(run=SimpleNamespace(LOCAL_BUILD_SEC=60)))
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: f"Name: test\nDriver: {driver}\n")
+    calls = []
+    tag = "test:image"
+
+    def docker_run(args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 1 if len(calls) == 1 else 0)
+
+    monkeypatch.setattr(subprocess, "run", docker_run)
+    build = runpy.run_path(str(RESEARCH / "run_reusing_task_image.py"))["build_without_eager_unpack"]
+    assert build(tmp_path, tmp_path, tag) == tag
+    assert calls[:3] == [
+        ["docker", "image", "inspect", tag],
+        ["docker", "buildx", "build", "-t", tag, output, str(tmp_path)],
+        ["docker", "image", "inspect", tag],
+    ]

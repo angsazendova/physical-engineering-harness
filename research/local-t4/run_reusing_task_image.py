@@ -14,9 +14,12 @@ def build_without_eager_unpack(task, env_dir, tag):
     inspected = subprocess.run(["docker", "image", "inspect", tag], capture_output=True)
     if inspected.returncode == 0:
         return tag
+    builder = subprocess.check_output(["docker", "buildx", "inspect"], text=True)
+    output = ("--output=type=image,store=true,unpack=false"
+              if any(line.split() == ["Driver:", "docker"] for line in builder.splitlines())
+              else "--load")
     result = subprocess.run(
-        ["docker", "buildx", "build", "-t", tag,
-         "--output=type=image,store=true,unpack=false", str(env_dir)],
+        ["docker", "buildx", "build", "-t", tag, output, str(env_dir)],
         env={**os.environ, "DOCKER_BUILDKIT": "1"},
         timeout=run.LOCAL_BUILD_SEC,
     )
