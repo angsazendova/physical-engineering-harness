@@ -82,15 +82,15 @@ def trajectory_measurements(root, manifest):
     return tokens, calls
 
 
-def real_data(root, manifest, runs, task_ids):
+def outcome_counts(rows, task_ids):
     modes = defaultdict(Counter)
     for task, discipline in task_ids.items():
-        row = manifest.get(task, {})
+        row = rows.get(task, {})
         reward = row.get("reward")
         ended = row.get("ended", "").lower()
         if not isinstance(reward, (int, float)):
             modes[discipline]["Unmeasured / missing"] += 1
-        elif "error" in ended or "timeout" in ended:
+        elif ended == "harness" or "error" in ended or "timeout" in ended:
             modes[discipline]["Error / timeout"] += 1
         elif reward == 0:
             modes[discipline]["Zero score"] += 1
@@ -98,22 +98,39 @@ def real_data(root, manifest, runs, task_ids):
             modes[discipline]["Partial score"] += 1
         else:
             modes[discipline]["Full score"] += 1
-    if runs:
-        points = []
-        for path in runs:
-            record = read_json(path)
-            rows = record.get("tasks", [])
-            if len(rows) != len(task_ids) or {r["id"] for r in rows} != set(task_ids):
-                raise ValueError(f"{path}: budget comparison requires the full dev task list")
-            seconds = [row.get("seconds") for row in rows]
-            if any(type(x) not in (int, float) for x in seconds):
-                raise ValueError(f"{path}: missing task runtimes; not a comparable scaling run")
-            points.append((sum(seconds) / len(task_ids), float(record["score"]), record["model"]))
-        judges = {read_json(path).get("judge_model") for path in runs}
-        if len(judges) != 1:
-            raise ValueError("budget runs must use the same judge")
-        return points, "Mean task runtime (seconds)", modes
+    return modes
 
+
+def run_data(runs, task_ids):
+    data = [(path, read_json(path)) for path in runs]
+    judges = {record.get("judge_model") for _, record in data}
+    if len(judges) != 1 or None in judges:
+        raise ValueError("budget runs must use the same recorded judge")
+    common = set(task_ids)
+    timing = []
+    breakdowns = []
+    for path, record in data:
+        rows = record.get("tasks", [])
+        if len(rows) != len(task_ids) or {r["id"] for r in rows} != set(task_ids):
+            raise ValueError(f"{path}: budget comparison requires the full dev task list")
+        runtimes = {r["id"]: r["seconds"] for r in rows
+                    if r["measured"] and type(r.get("seconds")) in (int, float)}
+        common &= runtimes.keys()
+        model = record["model"].removeprefix("openai-compatible/")
+        timing.append((runtimes, float(record["score"]), model))
+        outcomes = {r["id"]: {"reward": r["score"] if r["measured"] else None,
+                              "ended": r["kind"]} for r in rows}
+        breakdowns.append((model, outcome_counts(outcomes, task_ids)))
+    points = [(sum(runtimes[task] for task in sorted(common)) / len(common), score, model)
+              for runtimes, score, model in timing] if common else []
+    xlabel = f"Mean harness runtime (s), {len(common)} shared measured tasks"
+    return points, xlabel, breakdowns
+
+
+def real_data(root, manifest, runs, task_ids):
+    if runs:
+        return run_data(runs, task_ids)
+    modes = [("", outcome_counts(manifest, task_ids))]
     tokens, calls = trajectory_measurements(root, manifest)
     score = sum(manifest.get(task, {}).get("reward") or 0 for task in task_ids) / len(task_ids)
     if len(tokens) == len(task_ids):
@@ -167,15 +184,17 @@ def architecture(directory):
 def score_plot(directory, points, xlabel, subtitle, local):
     fig, ax = plt.subplots(figsize=(9.6, 4.8))
     fig.subplots_adjust(left=0.10, right=0.94, top=0.81, bottom=0.18)
-    heading(fig, "02  |  Score vs. verification budget", subtitle)
+    heading(fig, "02  |  Score vs. compute cost" if not local else "02  |  Score vs. verification budget", subtitle)
     series = defaultdict(list)
     for x, y, label in points:
         series[label].append((x, y))
     for i, (label, values) in enumerate(series.items()):
         x, y = zip(*sorted(values))
+        if not local and len(values) == 1:
+            label = f"{label} ({y[0]:.6f})"
         ax.plot(x, y, marker="o", color=COLORS[i % len(COLORS)], linewidth=2.5, label=label)
     if not points:
-        ax.text(0.5, 0.48, "Run the full dev set with recorded budgets to populate this plot.",
+        ax.text(0.5, 0.48, "No comparable runtime or budget telemetry is available.",
                 ha="center", va="center", transform=ax.transAxes, color=MUTED)
         ax.set_xticks([])
     if local:
@@ -187,24 +206,27 @@ def score_plot(directory, points, xlabel, subtitle, local):
     save(fig, directory, "fig2_score_vs_budget.png")
 
 
-def failure_plot(directory, modes, subtitle, local):
-    fig, ax = plt.subplots(figsize=(9.6, 4.8))
-    fig.subplots_adjust(left=0.16, right=0.94, top=0.80, bottom=0.25)
+def failure_plot(directory, breakdowns, subtitle, local):
+    fig, axes = plt.subplots(ncols=len(breakdowns), figsize=(9.6, 4.8), sharex=True)
+    fig.subplots_adjust(left=0.16, right=0.94, top=0.76, bottom=0.25, wspace=0.55)
     heading(fig, "03  |  Failure breakdown by discipline", subtitle)
     labels = ("Malformed file", "Unit mismatch", "Physics residual") if local else (
         "Unmeasured / missing", "Error / timeout", "Zero score", "Partial score", "Full score")
-    left = [0] * len(DOMAINS)
-    for i, label in enumerate(labels):
-        values = [modes[domain][label] for domain in DOMAINS]
-        ax.barh(DOMAINS, values, left=left, height=0.55, label=label,
-                color=(COLORS + ("#b8cad4",))[i])
-        left = [a + b for a, b in zip(left, values)]
-    ax.invert_yaxis()
-    ax.xaxis.get_major_locator().set_params(integer=True)
-    ax.set(xlabel="Detected injected defects" if local else "Tasks by outcome")
-    ax.set_axisbelow(True)
-    ax.grid(axis="x", color=GRID)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), frameon=False, ncol=3, fontsize=9)
+    axes = [axes] if len(breakdowns) == 1 else axes
+    for ax, (model, modes) in zip(axes, breakdowns):
+        left = [0] * len(DOMAINS)
+        for i, label in enumerate(labels):
+            values = [modes[domain][label] for domain in DOMAINS]
+            ax.barh(DOMAINS, values, left=left, height=0.55, label=label,
+                    color=(COLORS + ("#b8cad4",))[i])
+            left = [a + b for a, b in zip(left, values)]
+        ax.invert_yaxis()
+        ax.xaxis.get_major_locator().set_params(integer=True)
+        ax.set(title=model, xlabel="Detected injected defects" if local else "Tasks by outcome")
+        ax.set_axisbelow(True)
+        ax.grid(axis="x", color=GRID)
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="lower center", frameon=False, ncol=3, fontsize=9)
     save(fig, directory, "fig3_failure_breakdown.png")
 
 
@@ -219,16 +241,14 @@ def main():
     local = not manifest.is_file() and not args.run
     if local:
         results, modes, n = synthetic()
+        modes = [("", modes)]
         points = [(x, y, "Synthetic fixture classifier") for x, y in results]
         xlabel = "Verification stages enabled (0 = accept all)"
         subtitle = f"Local synthetic validation only • {n} fixed fixtures • not PLE dev scores"
         failure_subtitle = subtitle
     else:
         tasks = ids_from(args.dev_set)
-        artifact_tasks = read_json(manifest)["tasks"] if manifest.is_file() else {}
-        if not artifact_tasks and args.run:
-            artifact_tasks = {r["id"]: {"reward": r["score"] if r["measured"] else None,
-                                        "ended": r["kind"]} for r in read_json(args.run[-1])["tasks"]}
+        artifact_tasks = read_json(manifest)["tasks"] if not args.run and manifest.is_file() else {}
         points, xlabel, modes = real_data(args.artifacts, artifact_tasks, args.run, tasks)
         subtitle = f"PLE dev set • {len(tasks)} tasks • local evaluation, not Stage 2"
         failure_subtitle = subtitle + " • observed outcomes, not inferred causes"

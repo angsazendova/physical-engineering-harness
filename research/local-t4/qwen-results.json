@@ -1,0 +1,405 @@
+{
+  "model": "openai-compatible/qwen2.5:7b",
+  "judge_model": "qwen2.5vl:7b",
+  "score": 0.002028,
+  "complete": false,
+  "unmeasured": [
+    "pre-application-capacity-response",
+    "permission-to-operate-memo",
+    "backfeed-energization-reply"
+  ],
+  "no_export": true,
+  "batches": [
+    {
+      "batch": 1,
+      "completed_at": "2026-12-17T04:21:19Z",
+      "score": 0.0,
+      "raw_results_sha256": "759ae21df1dceab6099572185a4e2432b24b2ba14bc54c8712f72ab0681355db"
+    },
+    {
+      "batch": 2,
+      "completed_at": "2026-12-17T05:00:00Z",
+      "score": 0.0,
+      "raw_results_sha256": "f8199545ecbcba7096feb1ca9dbdfd1fd85cffb49fde6e304cb119320d17aa79"
+    },
+    {
+      "batch": 3,
+      "completed_at": "2026-12-17T05:34:21Z",
+      "score": 0.011765,
+      "raw_results_sha256": "de0df7c671d07968963facea10226c875a2b6ecd75eadb38cf15a47c1439a79c"
+    },
+    {
+      "batch": 4,
+      "completed_at": "2026-12-17T06:06:24Z",
+      "score": 0.0,
+      "raw_results_sha256": "f75dd9e044c0fb0ce10b2ba3ae73c69d60a7702f800ab87a65c046da1da5eec2"
+    },
+    {
+      "batch": 5,
+      "completed_at": "2026-12-17T06:45:56Z",
+      "score": 0.0,
+      "raw_results_sha256": "bae6c739ceca5995456a1910db85e6452ff1278255af29587a147e70be1538c0"
+    },
+    {
+      "batch": 6,
+      "completed_at": "2026-12-17T07:22:27Z",
+      "score": 0.0,
+      "raw_results_sha256": "86e209aa74cfa4d5886e182ed8a900ee8471882384a5de0b5cff2a6731d05ff9"
+    },
+    {
+      "batch": 7,
+      "completed_at": "2026-12-17T09:05:43Z",
+      "score": 0.0,
+      "raw_results_sha256": "60592978a037f0ac08fb752def5bba1caf348402e7b4d3fa96283e5de35cf5b5"
+    },
+    {
+      "batch": 8,
+      "completed_at": "2026-12-17T10:53:45Z",
+      "score": 0.0,
+      "raw_results_sha256": "01404d53ad97cd62b9936c9f5fb03b053951be776b4b29639fa53ac578d2da4e"
+    },
+    {
+      "batch": 9,
+      "completed_at": "2026-12-17T11:24:55Z",
+      "score": 0.0,
+      "raw_results_sha256": "1a854c0dad7035116160b750f6359f01abe8d06a44a819b9032537ed9fb52aad"
+    },
+    {
+      "batch": 10,
+      "completed_at": "2026-12-17T11:49:00Z",
+      "score": 0.0,
+      "raw_results_sha256": "47a8222dc6be146adf8318950bd0b6323a9ee5236ae56cce20ecd8e46f607d52"
+    },
+    {
+      "batch": 11,
+      "completed_at": "2026-12-17T12:18:53Z",
+      "score": 0.0,
+      "raw_results_sha256": "bf2327ff5e622e09f979c60de31205c59ee22cbde51aa56b97e713cf8668aab2"
+    },
+    {
+      "batch": 12,
+      "completed_at": "2026-12-17T12:46:14Z",
+      "score": 0.0,
+      "raw_results_sha256": "2b72b1b73c2cf9700bfc3b37853b8e12b19dcaeae2d372fc54d023c8756f78ef"
+    },
+    {
+      "batch": 13,
+      "completed_at": "2026-12-17T13:15:30Z",
+      "score": 0.0,
+      "raw_results_sha256": "ffb58fa422065a365ef919861a87662b3b365db9aaa6ee822e4cec9f8655508b"
+    },
+    {
+      "batch": 14,
+      "completed_at": "2026-12-17T14:28:20Z",
+      "score": 0.0,
+      "raw_results_sha256": "be63dbeea5b022513c42c092a4eedbf48c7d48ffa00feb9c869efb5fae78ceac"
+    },
+    {
+      "batch": 15,
+      "completed_at": "2026-12-17T16:17:17Z",
+      "score": 0.0,
+      "raw_results_sha256": "e8464169dd0f5ccf3c47fc20b8b17e0a7f84d2c0a8fe3b76d6175befe1c04da5"
+    },
+    {
+      "batch": 16,
+      "completed_at": "2026-12-17T17:40:46Z",
+      "score": 0.0,
+      "raw_results_sha256": "1044e3065d3c04f3ae1cfe2a93538efa1de5eb55c11d1157d70beaee882e4b6b"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "data-hall-mep-routing",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 414,
+      "batch": 1,
+      "grading": "checks"
+    },
+    {
+      "id": "fire-test-validation-memo",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 97,
+      "batch": 1,
+      "grading": "rubric"
+    },
+    {
+      "id": "data-hall-mep-routing-offset",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 120,
+      "batch": 1,
+      "grading": "checks"
+    },
+    {
+      "id": "eor-review-corrections",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 153,
+      "batch": 1,
+      "grading": "checks-judge"
+    },
+    {
+      "id": "foundation-strategy",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 150,
+      "batch": 2,
+      "grading": "checks-judge"
+    },
+    {
+      "id": "landscape-sheet-revision",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 313,
+      "batch": 1,
+      "grading": "rubric"
+    },
+    {
+      "id": "data-center-site-model",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "ok",
+      "seconds": 72,
+      "batch": 2,
+      "grading": "checks"
+    },
+    {
+      "id": "engineers-estimate-check",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 197,
+      "batch": 5,
+      "grading": "rubric"
+    },
+    {
+      "id": "footing-settlement-verification",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 177,
+      "batch": 6,
+      "grading": "rubric"
+    },
+    {
+      "id": "solar-supplemental-review",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 98,
+      "batch": 7,
+      "grading": "rubric"
+    },
+    {
+      "id": "solar-witness-test-package",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 360,
+      "batch": 8,
+      "grading": "rubric"
+    },
+    {
+      "id": "frame-extension-method",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "ok",
+      "seconds": 76,
+      "batch": 2,
+      "grading": "checks"
+    },
+    {
+      "id": "fire-solve-convergence",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 164,
+      "batch": 9,
+      "grading": "rubric"
+    },
+    {
+      "id": "les-mesh-resolution",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 181,
+      "batch": 10,
+      "grading": "rubric"
+    },
+    {
+      "id": "mv-conveyance-study",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 150,
+      "batch": 2,
+      "grading": "checks"
+    },
+    {
+      "id": "data-hall-device-takeoff",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 280,
+      "batch": 2,
+      "grading": "checks"
+    },
+    {
+      "id": "division-26-specifications",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 134,
+      "batch": 3,
+      "grading": "checks"
+    },
+    {
+      "id": "heat-rejection-life-cycle-cost",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 311,
+      "batch": 3,
+      "grading": "checks"
+    },
+    {
+      "id": "cooling-water-flush-plan",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 148,
+      "batch": 3,
+      "grading": "checks"
+    },
+    {
+      "id": "wind-diaphragm-shear",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 55,
+      "batch": 3,
+      "grading": "checks"
+    },
+    {
+      "id": "seismic-diaphragm-shear",
+      "score": 0.058824,
+      "reward": 0.058824,
+      "measured": true,
+      "kind": "ok",
+      "seconds": 33,
+      "batch": 3,
+      "grading": "checks"
+    },
+    {
+      "id": "roof-deck-design",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 167,
+      "batch": 4,
+      "grading": "checks"
+    },
+    {
+      "id": "fill-compaction-acceptance",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 235,
+      "batch": 11,
+      "grading": "rubric"
+    },
+    {
+      "id": "shoring-design-verification",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 168,
+      "batch": 12,
+      "grading": "rubric"
+    },
+    {
+      "id": "emergency-spillway-check",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 243,
+      "batch": 13,
+      "grading": "rubric"
+    },
+    {
+      "id": "pre-application-capacity-response",
+      "score": 0.0,
+      "reward": null,
+      "measured": false,
+      "kind": "grader failed",
+      "seconds": 348,
+      "batch": 14,
+      "grading": "rubric",
+      "reason": "The local grader did not produce a usable reward after the kit retried grading the same deliverables."
+    },
+    {
+      "id": "permission-to-operate-memo",
+      "score": 0.0,
+      "reward": null,
+      "measured": false,
+      "kind": "grader failed",
+      "seconds": 386,
+      "batch": 15,
+      "grading": "rubric",
+      "reason": "The local grader did not produce a usable reward after the kit retried grading the same deliverables."
+    },
+    {
+      "id": "backfeed-energization-reply",
+      "score": 0.0,
+      "reward": null,
+      "measured": false,
+      "kind": "grader failed",
+      "seconds": 182,
+      "batch": 16,
+      "grading": "rubric",
+      "reason": "The local grader did not produce a usable reward after the kit retried grading the same deliverables."
+    },
+    {
+      "id": "lv-cable-sizing",
+      "score": 0.0,
+      "reward": 0.0,
+      "measured": true,
+      "kind": "harness",
+      "seconds": 149,
+      "batch": 4,
+      "grading": "checks-judge"
+    }
+  ]
+}
