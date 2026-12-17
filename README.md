@@ -2,7 +2,9 @@
 
 An evaluator-compatible Plan–Execute–Verify agent for [Physical-Engineering’s Last Exam](https://www.kaggle.com/competitions/physical-engineerings-last-exam). The submitted model is configured as `google-cloud/gpt-oss-120b` through the evaluator's OpenAI-compatible gateway. The offline verification tools are model-independent.
 
-**Status:** not ready to submit. See [local T4 research](research/local-t4/) for the two-model evaluation setup and [the Stage 1 writeup draft](docs/WRITEUP.md). Full dev scores are pending; the committed score and failure figures still show synthetic fixtures. No local-model output goes into submission artifacts, and this branch does not claim a score for `google-cloud/gpt-oss-120b` or the official judge.
+**Local T4 results:** Qwen2.5 7B scored **0.002028** (26/29 measured) and Llama 3.1 8B scored **0.000000** (27/29 measured), both on the 29-task denominator with the same local Qwen2.5-VL 7B judge. No task was excluded for infrastructure; the local judge did not return usable grades for the remaining attempts. See the [per-task results and reproduction commands](research/local-t4/) and the [Stage 1 writeup draft](docs/WRITEUP.md).
+
+**Submission status:** not ready to submit. No local-model output goes into submission artifacts, and this branch does not claim a score for `google-cloud/gpt-oss-120b` or the official judge.
 
 ## Design
 
@@ -19,10 +21,9 @@ python -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
-python scripts/generate_figures.py
 ```
 
-The WebSocket test runs the actual service with a loopback API stub and a simulated evaluator; no model provider is contacted. The synthetic figures measure classification on fixed verifier fixtures, not task-solving quality. Figure 1 also serves as a proposed Kaggle cover; upload it separately to the Media Gallery.
+The WebSocket test runs the actual service with a loopback API stub and a simulated evaluator; no model provider is contacted. Figure 1 also serves as a proposed Kaggle cover; upload it separately to the Media Gallery.
 
 ## Dev evaluation
 
@@ -39,6 +40,13 @@ uv run python -m kit artifacts ../physical-engineering-harness
 
 The stock kit check expects a reachable `MODEL_PROXY_URL` and `MODEL_PROXY_KEY` for the sponsored-model manifest; without `artifacts/` it cannot declare the entry ready. The [Kaggle overview](https://www.kaggle.com/competitions/physical-engineerings-last-exam/overview/evaluation) says the Stage 2 evaluation key is supplied at no cost. The kit's documented local Vertex AI proxy bills the entrant's own project; it is not a competition-issued dev endpoint. The overview allows disclosed local artifacts, but the pinned kit's [fair-play rules](https://github.com/google-research/ple/blob/5cf736f8b6e6f28eea71cae52de0c3bedaa88fa2/docs/rules.md#fair-play) require the declared model to produce them. This branch makes no submission under that conflict.
 
-Regenerate research figures in this repo with `python scripts/generate_figures.py --dev-set /path/to/ple/eval/dev_set.yaml --run /path/to/results.json --run /path/to/another/results.json`. Without explicit runs the script reads the committed manifest and available trajectory counters, or uses labeled synthetic fixtures. A single run is one point, not a scaling curve. The failure figure reports observed outcomes, not inferred causes.
+Regenerate the committed research figures from this repo with:
+
+```sh
+python scripts/generate_figures.py --dev-set ../ple/eval/dev_set.yaml \
+  --run research/local-t4/qwen-results.json --run research/local-t4/llama-results.json
+```
+
+Without explicit runs the script reads an available artifact manifest or uses labeled synthetic fixtures. A single run is one point, not a scaling curve. The failure figure reports observed outcomes, not inferred causes.
 
 Code is Apache-2.0; documentation and figures are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

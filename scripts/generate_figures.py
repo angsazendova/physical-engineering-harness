@@ -190,6 +190,8 @@ def score_plot(directory, points, xlabel, subtitle, local):
         series[label].append((x, y))
     for i, (label, values) in enumerate(series.items()):
         x, y = zip(*sorted(values))
+        if not local and len(values) == 1:
+            label = f"{label} ({y[0]:.6f})"
         ax.plot(x, y, marker="o", color=COLORS[i % len(COLORS)], linewidth=2.5, label=label)
     if not points:
         ax.text(0.5, 0.48, "No comparable runtime or budget telemetry is available.",

@@ -10,7 +10,24 @@ This is a research comparison, not a submission export or an official dev score.
 
 The judge is a local vision-capable proxy for the leaderboard's Claude Opus 5.5, not a reproduction of it. The kit runs its own rubric and deterministic checks; only the model answering rubric requests changes. We chose a separate judge that can accept images of rendered pages. There is still potential shared-family bias with Solver A, and the local judge was not calibrated against Opus.
 
-Both solvers and the judge were verified at `100% GPU` in `ollama ps`. The judge correctly identified a synthetic red image through Ollama's OpenAI-compatible endpoint. These are inference smoke checks, not dev scores. The full benchmark results are pending; Figures 2 and 3 still show synthetic fixtures.
+Both solvers and the judge were verified at `100% GPU` in `ollama ps`. The judge correctly identified a synthetic red image through Ollama's OpenAI-compatible endpoint. These are inference smoke checks, not dev scores.
+
+### Results
+
+| Local solver | Mean out of 29 (0–1) | Measured | Harness exits | Ordinary measured scores | Missing grades | Mean harness time on shared measured tasks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Qwen2.5 7B](qwen-results.json) | 0.002028 | 26 | 23 | 2 zero, 1 partial | 3 | 178.7 s |
+| [Llama 3.1 8B](llama-results.json) | 0.000000 | 27 | 26 | 1 zero | 2 | 171.5 s |
+
+All 16 matched batches ran to the end. There were no infrastructure exclusions. The local judge failed to produce usable rewards for both solvers on `pre-application-capacity-response` and `backfeed-energization-reply`, and for Qwen only on `permission-to-operate-memo`, after the kit retried grading saved deliverables. These rows have `measured: false`, `reward: null`, and a zero contribution to the fixed-denominator mean (the kit convention); they are not measured zero scores. The only nonzero result was Qwen's `seismic-diaphragm-shear` score of 0.058824.
+
+The JSON files contain reviewed fields from the kit's raw results and SHA-256 hashes of the original batch files. The collector checked 29 unique task IDs per solver, fixed model and judge configuration, all 53 measured rewards against Harbor's verifier outputs, and the five unmeasured outcomes against grader failure records. Runtime is from the kit's `agent_execution` timing, averaged over 26 shared measured tasks; it excludes task builds, judging and grading retries.
+
+### What happened in the first batch
+
+Both solvers received zero on all five tasks in the first matched batch. These were measured zeros: Harbor's verifier rewards matched the kit's score rows. All ten trials ended at the harness's final-response gate. Three ended without a valid plan (one Qwen, two Llama); the other seven accepted a plan but could not read at least one declared deliverable because the path was missing. In all ten, the kit completed its capture without error and recorded neither changed deliverable files nor a final message.
+
+The workspace traces show that tool traffic did reach the evaluator: both solvers ran shell commands, and both read files. The seven trials reaching path checks also show that Ollama-to-harness plan tool calls were accepted for both solvers. This rules out a universal tool-call format failure. The evidence shows poor completion and inconsistent plan compliance with this harness, not why the models chose those actions or how much an alternative prompt or planning protocol would help. No harness or scoring change was made from that evidence.
 
 ### Reproduce
 
@@ -53,11 +70,32 @@ caddy run --config sample_submissions/local-model/host/Caddyfile &
 gate=$!
 trap 'kill "$gate" 2>/dev/null || true' EXIT
 
-for model in qwen llama; do
-  PYTHONUNBUFFERED=1 uv run --no-sync python eval/run.py "../ple-local-$model" \
-    --tasks-dir "$TASKS_DIR" --model-base-url http://127.0.0.1:8090/v1 \
-    --trials 1 --out "runs/t4-$model" --no-export
+research=../physical-engineering-harness/research/local-t4
+mapfile -t batches < <(python3 -c 'import json,sys; print(*(",".join(batch) for batch in json.load(open(sys.argv[1]))), sep="\n")' "$research/batch-plan.json")
+for i in "${!batches[@]}"; do
+  batch=$(printf '%02d' "$((i+1))")
+  tasks=${batches[$i]}
+  script=eval/run.py
+  if (( i >= 4 )); then script="$research/run_reusing_task_image.py"; fi
+  export PLE_DEFER_IMAGE_UNPACK=0
+  if (( i >= 6 )); then export PLE_DEFER_IMAGE_UNPACK=1; fi
+  for model in qwen llama; do
+    out="runs/t4-batched/batch-$batch/$model"
+    PYTHONUNBUFFERED=1 uv run --no-sync python "$script" "../ple-local-$model" \
+      --tasks-dir "$TASKS_DIR" --model-base-url "$JUDGE_BASE_URL" \
+      --trials 1 --tasks "$tasks" --out "$out" --no-export || \
+      python3 -c 'import json,sys; rows=json.load(open(sys.argv[1]))["tasks"]; sys.exit(not (rows and all(r["measured"] or r["kind"]=="grader failed" for r in rows)))' "$out/results.json" || exit 1
+  done
+  IFS=, read -ra ids <<< "$tasks"
+  for task in "${ids[@]}"; do
+    docker image ls --filter "reference=plebench-task-$task:*" \
+      --filter "reference=hb__${task//-/_}--*:*" --filter "reference=hb__$task--*:*" \
+      --format '{{.Repository}}:{{.Tag}}' | xargs -r docker image rm
+  done
+  docker builder prune -af
 done
 ```
 
-The gateway requires the generated in-memory bearer key and makes the otherwise loopback-only Ollama server reachable from the kit containers. It is not a public service. Keep `runs/` private. Publish only reviewed result metadata, not the task folders or run artifacts. Scores are normalized to the 29-task denominator; unmeasured tasks contribute zero to the kit mean and are not evidence of solver failure.
+The gateway requires the generated in-memory bearer key and makes the otherwise loopback-only Ollama server reachable from the kit containers. It is not a public service. Keep `runs/` private. Publish only reviewed result metadata, not the task folders or run artifacts. Scores use the 29-task denominator; unmeasured tasks contribute nothing to the numerator and are not evidence of solver failure.
+
+The storage wrapper uses the Docker image built from the original task Dockerfile as Harbor's solver image too, avoiding a redundant build. From batch 7 it also defers unpacking that image until it is used and prunes build cache after export. The separate verifier image, graders, model, and scoring rules are unchanged. Use a dedicated Docker host for the cache-prune commands and monitor free space. This host normally used a 16 GiB guard. Batch 8 first stopped at that guard; the retry started with 91.3 GiB free after removing Llama and reclaiming build caches and old harness images. It used an 8 GiB guard for that task only, completed both trials, and restored Llama with the same model ID before its trial. No score was imputed for the aborted attempt.

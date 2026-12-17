@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from scripts import generate_figures
 from scripts.generate_figures import run_data
 
 
@@ -45,3 +46,15 @@ def test_comparison_refuses_different_judges(tmp_path):
 
     with pytest.raises(ValueError, match="same recorded judge"):
         run_data([first, second], TASKS)
+
+
+def test_score_plot_reports_near_zero_scores_in_legend(tmp_path, monkeypatch):
+    def check_legend(fig, directory, filename):
+        assert fig.axes[0].get_legend_handles_labels()[1] == [
+            "model-a (0.002028)", "model-b (0.000000)",
+        ]
+        generate_figures.plt.close(fig)
+
+    monkeypatch.setattr(generate_figures, "save", check_legend)
+    generate_figures.score_plot(tmp_path, [(179, 0.002028, "model-a"), (171, 0, "model-b")],
+                                "Runtime", "Local results", local=False)
