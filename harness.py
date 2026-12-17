@@ -200,7 +200,8 @@ async def solve(session):
     turns = []
     closing = False
     failure = "no final response"
-    async with httpx.AsyncClient(headers={"Authorization": f"Bearer {key}"}, follow_redirects=False) as client:
+    async with httpx.AsyncClient(headers={"Authorization": f"Bearer {key}"},
+                                 timeout=httpx.Timeout(95.0, connect=10.0), follow_redirects=False) as client:
         while not budget.stopped(session.time_left()):
             if budget.finalizing(session.time_left()) and not closing:
                 closing = True
