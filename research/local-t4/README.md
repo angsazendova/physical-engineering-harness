@@ -71,6 +71,9 @@ gate=$!
 trap 'kill "$gate" 2>/dev/null || true' EXIT
 
 research=../physical-engineering-harness/research/local-t4
+mkdir -p runs || exit 1
+run_root=$(mktemp -d runs/t4-batched.XXXXXXXX) || exit 1
+printf 'Writing results to %s\n' "$run_root"
 mapfile -t batches < <(python3 -c 'import json,sys; print(*(",".join(batch) for batch in json.load(open(sys.argv[1]))), sep="\n")' "$research/batch-plan.json")
 for i in "${!batches[@]}"; do
   batch=$(printf '%02d' "$((i+1))")
@@ -80,7 +83,7 @@ for i in "${!batches[@]}"; do
   export PLE_DEFER_IMAGE_UNPACK=0
   if (( i >= 6 )); then export PLE_DEFER_IMAGE_UNPACK=1; fi
   for model in qwen llama; do
-    out="runs/t4-batched/batch-$batch/$model"
+    out="$run_root/batch-$batch/$model"
     PYTHONUNBUFFERED=1 uv run --no-sync python "$script" "../ple-local-$model" \
       --tasks-dir "$TASKS_DIR" --model-base-url "$JUDGE_BASE_URL" \
       --trials 1 --tasks "$tasks" --out "$out" --no-export || \
