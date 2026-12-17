@@ -1,0 +1,5 @@
+httpx==0.29.0
+numpy==2.2.6
+scipy==1.15.3
+sympy==1.14.0
+websockets==16.1.1
