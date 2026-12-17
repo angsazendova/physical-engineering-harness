@@ -58,13 +58,16 @@ def mock_model(respond):
             thread.join()
 
 
-def run_exchange(model, tmp_path, respond, *, cancel=False, steps="30"):
+def run_exchange(model, tmp_path, respond, *, cancel=False, steps="30", harness_steps=None):
     with socket.socket() as reserved:
         reserved.bind(("127.0.0.1", 0))
         port = reserved.getsockname()[1]
     env = {**os.environ, "PORT": str(port), "MODEL_NAME": "gpt-oss-120b", "MODEL_BASE_URL": model,
            "MODEL_API_KEY": "test-placeholder", "PEV_MAX_STEPS": steps, "NO_PROXY": "127.0.0.1"}
     env.pop("PEV_MAX_TOKENS", None)
+    env.pop("HARNESS_MAX_STEPS", None)
+    if harness_steps is not None:
+        env["HARNESS_MAX_STEPS"] = harness_steps
     with (tmp_path / "server.log").open("w+") as log:
         server = subprocess.Popen([sys.executable, str(ROOT / "serve.py")], env=env, stdout=log, stderr=log)
         try:
@@ -161,3 +164,23 @@ def test_cancel_does_not_emit_unverified_done(tmp_path):
         final = run_exchange(url, tmp_path, evaluator({}, []), cancel=True)
     assert final["type"] == "error"
     assert "Cancelled" in final["message"]
+
+
+def test_formatted_write_is_rejected_and_step_override_applies(tmp_path):
+    seen, requests = [], []
+    files = {}
+
+    def model(request):
+        requests.append(request)
+        if len(requests) == 1:
+            return reply(calls=[call("plan", outputs=["result.csv", "report.DOCX"], text_only=False),
+                                call("write_file", path="report.DOCX", text="not a document")])
+        return reply("done")
+
+    with mock_model(model) as url:
+        final = run_exchange(url, tmp_path, evaluator(files, seen), harness_steps="2")
+    assert len(requests) == 2
+    assert "generate this format using Python via exec" in str(requests[1]["messages"])
+    assert not any(frame["type"] == "write_file" for frame in seen)
+    assert final["type"] == "error"
+    assert "report.DOCX: missing file" in final["message"]

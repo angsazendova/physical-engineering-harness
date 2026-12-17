@@ -7,6 +7,7 @@ from pathlib import PurePath
 import re
 import zipfile
 import xml.etree.ElementTree as ET
+import zlib
 
 import numpy as np
 from scipy.linalg import norm
@@ -17,6 +18,9 @@ from sympy.physics.units.systems.si import SI
 
 class VerificationError(ValueError):
     pass
+
+
+GENERATED_FILE_EXTENSIONS = frozenset({".xlsx", ".docx", ".pptx", ".pdf", ".png", ".zip", ".ifc", ".dxf"})
 
 
 UNIT_NAMES = {
@@ -267,6 +271,45 @@ def _office(content, root):
                         _finite_cell(cell.findtext("{*}v", ""))
 
 
+def _png(content):
+    if not content.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise VerificationError("invalid PNG signature")
+    cursor = 8
+    seen_image = False
+    while cursor + 12 <= len(content):
+        size = int.from_bytes(content[cursor:cursor + 4], "big")
+        end = cursor + size + 12
+        if end > len(content):
+            raise VerificationError("truncated PNG chunk")
+        chunk = content[cursor + 4:end - 4]
+        kind = chunk[:4]
+        if cursor == 8 and (kind != b"IHDR" or size != 13 or not all(
+            int.from_bytes(chunk[i:i + 4], "big") for i in (4, 8)
+        )):
+            raise VerificationError("invalid PNG image header")
+        if zlib.crc32(chunk) != int.from_bytes(content[end - 4:end], "big"):
+            raise VerificationError("PNG chunk checksum mismatch")
+        if kind == b"IDAT":
+            seen_image |= size > 0
+        if kind == b"IEND":
+            if size == 0 and seen_image and end == len(content):
+                return
+            break
+        cursor = end
+    raise VerificationError("incomplete PNG image")
+
+
+def _archive(content):
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        files = [entry for entry in archive.infolist() if not entry.is_dir()]
+        if not files:
+            raise VerificationError("empty ZIP archive")
+        if sum(entry.file_size for entry in files) > 256 * 1024 * 1024:
+            raise VerificationError("ZIP contents exceed inspection bound")
+        if archive.testzip() is not None:
+            raise VerificationError("ZIP member failed integrity check")
+
+
 def inspect_file(path: str, content: bytes) -> dict:
     if not content or not content.strip():
         raise VerificationError("empty deliverable")
@@ -278,6 +321,12 @@ def inspect_file(path: str, content: bytes) -> dict:
         if not content.startswith(b"%PDF-") or not content.rstrip().endswith(b"%%EOF"):
             raise VerificationError("invalid PDF envelope")
         return {"ok": True, "parser": "PDF envelope only"}
+    if ext == ".png":
+        _png(content)
+        return {"ok": True, "parser": "PNG structure and checksums"}
+    if ext == ".zip":
+        _archive(content)
+        return {"ok": True, "parser": "ZIP archive"}
     text = content.decode("utf-8-sig")
     details = {"parser": "UTF-8 text"}
     if ext == ".json":

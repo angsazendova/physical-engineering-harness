@@ -1,4 +1,8 @@
+import io
 import math
+import struct
+import zipfile
+import zlib
 
 import pytest
 
@@ -7,6 +11,35 @@ from physeng_harness.routing import GENERAL, route
 from physeng_harness.verifiers import (
     VerificationError, clearance, dimensions, inspect_file, relation, residual, symbolic,
 )
+
+
+def test_png_structure():
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(b"\x00\x00")) + chunk(b"IEND", b""))
+    assert inspect_file("figure.png", png)["ok"]
+    with pytest.raises(VerificationError, match="empty deliverable"):
+        inspect_file("figure.png", b"")
+    with pytest.raises(VerificationError, match="checksum"):
+        inspect_file("figure.png", png[:29] + bytes([png[29] ^ 1]) + png[30:])
+
+
+def test_zip_structure():
+    def packed(has_file):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as doc:
+            if has_file:
+                doc.writestr("report.txt", "measured")
+        return out.getvalue()
+
+    content = packed(True)
+    assert inspect_file("report.zip", content)["ok"]
+    with pytest.raises(VerificationError, match="empty ZIP"):
+        inspect_file("report.zip", packed(False))
+    with pytest.raises(VerificationError, match="integrity check"):
+        inspect_file("report.zip", content.replace(b"measured", b"tampered"))
 
 
 @pytest.mark.parametrize(("instruction", "inventory", "expected"), [
